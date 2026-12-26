@@ -16,10 +16,10 @@ Kung pula ang build, i-copy ang error sa log at i-send.
 - `/mango lunge trident`, `/mango void custom:boom`
 - `/mango volume 0.8`, `/mango pitch 1.2`
 
-## Custom .ogg
-1. Ilagay ang files sa `.minecraft/config/mangoslash/sounds/` (mono .ogg, halimbawa `boom.ogg`).
-2. `/mango reload`
-3. Options > Resource Packs > i-on ang `mangoslash_custom`, tapos F3+T.
-4. Piliin ang `custom:boom` sa menu.
+## Custom .ogg (mono, Ogg Vorbis)
+1. Ilagay sa `.minecraft/config/mangoslash/sounds/` (sa launcher profile, sa game folder ng Fabric-26.3).
+2. `swing.ogg` at `hit.ogg` ang papalit sa vanilla spear sounds.
+3. `/mango reload`, i-on ang `mangoslash_custom` sa ITAAS ng ibang packs, tapos F3+T.
 
-Ang `pack` na option ay galing sa mango spear resource pack mo.
+## Kulay
+purple, crimson, emerald, cyan, gold, haki, void, flame, o RRGGBB.

@@ -18,7 +18,7 @@ public final class MenuScreen extends Screen {
 		Config config = MangoClient.config;
 		int left = width / 2 - 155;
 		int right = width / 2 + 5;
-		int y = Math.max(10, height / 2 - 100);
+		int y = Math.max(10, height / 2 - 112);
 
 		button(left, y, 150, "Effect: " + (config.enabled ? "ON" : "OFF"), b -> {
 			config.enabled = !config.enabled;
@@ -29,38 +29,42 @@ public final class MenuScreen extends Screen {
 			b.setMessage(Component.literal("Style: " + config.style));
 		});
 
-		int x = left;
+		int i = 0;
 		for (String name : Config.PRESETS.keySet()) {
-			button(x, y + 24, 62, name, b -> config.setColor(name));
-			x += 62;
+			button(left + (i % 4) * 78, y + 24 + (i / 4) * 22, 76, name, btn -> config.setColor(name));
+			i++;
 		}
 
-		EditBox hex = new EditBox(font, left, y + 48, 150, 20, Component.literal("Hex color"));
+		EditBox hex = new EditBox(font, left, y + 70, 150, 20, Component.literal("Hex color"));
 		hex.setMaxLength(7);
 		hex.setValue(String.format("#%06X", config.color));
 		addRenderableWidget(hex);
-		button(right, y + 48, 150, "Apply hex", b -> {
+		button(right, y + 70, 150, "Apply hex", b -> {
 			boolean ok = config.setColor(hex.getValue());
 			b.setMessage(Component.literal(ok ? "Applied" : "Invalid: use #RRGGBB"));
 		});
 
-		button(left, y + 72, 150, "Lunge: " + config.lungeSound, b -> {
+		button(left, y + 94, 150, "Lunge: " + config.lungeSound, b -> {
 			config.lungeSound = next(Sounds.options(), config.lungeSound);
 			b.setMessage(Component.literal("Lunge: " + config.lungeSound));
 		});
-		button(right, y + 72, 150, "Void: " + config.voidSound, b -> {
+		button(right, y + 94, 150, "Void: " + config.voidSound, b -> {
 			config.voidSound = next(Sounds.options(), config.voidSound);
 			b.setMessage(Component.literal("Void: " + config.voidSound));
 		});
 
-		addRenderableWidget(new Slider(left, y + 96, "Volume", 0.0F, 1.0F, config.volume, v -> config.volume = v));
-		addRenderableWidget(new Slider(right, y + 96, "Pitch", 0.5F, 2.0F, config.pitch, v -> config.pitch = v));
+		addRenderableWidget(new Slider(left, y + 118, "Volume", 0.0F, 1.0F, config.volume, v -> config.volume = v));
+		addRenderableWidget(new Slider(right, y + 118, "Pitch", 0.5F, 2.0F, config.pitch, v -> config.pitch = v));
 
-		button(left, y + 120, 150, "Test lunge sound", b -> Sounds.play(config.lungeSound, "mango:spear.elytra_lunge"));
-		button(right, y + 120, 150, "Test void sound", b -> Sounds.play(config.voidSound, "mango:spear.void"));
-		button(left, y + 144, 150, "Reload custom sounds", b ->
+		button(left, y + 142, 150, "Test lunge sound", b -> Sounds.play(config.lungeSound, "mangoslash:elytra_lunge"));
+		button(right, y + 142, 150, "Test void sound", b -> Sounds.play(config.voidSound, "mangoslash:void"));
+		button(left, y + 166, 150, "Reload custom sounds", b ->
 				b.setMessage(Component.literal(Sounds.reload() + " loaded, press F3+T")));
-		button(right, y + 144, 150, "Done", b -> onClose());
+		button(left, y + 188, 150, "Swing: " + config.swingSound, b -> {
+			config.swingSound = next(Sounds.options(), config.swingSound);
+			b.setMessage(Component.literal("Swing: " + config.swingSound));
+		});
+		button(right, y + 188, 150, "Done", b -> onClose());
 	}
 
 	private void button(int x, int y, int w, String text, Consumer<Button> action) {

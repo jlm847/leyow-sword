@@ -1,0 +1,22 @@
+{
+  "swing": {
+    "sounds": [
+      "mangoslash:swing"
+    ]
+  },
+  "hit": {
+    "sounds": [
+      "mangoslash:hit"
+    ]
+  },
+  "elytra_lunge": {
+    "sounds": [
+      "mangoslash:elytra_lunge"
+    ]
+  },
+  "void": {
+    "sounds": [
+      "mangoslash:void"
+    ]
+  }
+}

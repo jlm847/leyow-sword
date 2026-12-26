@@ -32,6 +32,7 @@ public final class MangoClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		config = Config.load();
 		Sounds.reload();
+		Effects.register();
 
 		KeyMapping menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.mangoslash.menu",
 				InputConstants.Type.KEYBOARD, SDLScancode.SDL_SCANCODE_K, KeyMapping.Category.MISC));
@@ -64,10 +65,11 @@ public final class MangoClient implements ClientModInitializer {
 
 	private static void act(LocalPlayer player) {
 		Effects.spawn();
+		Sounds.play(config.swingSound, "mangoslash:swing");
 		if (inVoid(player)) {
-			Sounds.play(config.voidSound, "mango:spear.void");
+			Sounds.play(config.voidSound, "mangoslash:void");
 		} else if (player.isFallFlying()) {
-			Sounds.play(config.lungeSound, "mango:spear.elytra_lunge");
+			Sounds.play(config.lungeSound, "mangoslash:elytra_lunge");
 		}
 	}
 
@@ -89,7 +91,8 @@ public final class MangoClient implements ClientModInitializer {
 			say("Options: " + String.join(", ", Sounds.options()));
 			return;
 		}
-		if (kind.equals("lunge")) config.lungeSound = choice;
+		if (kind.equals("swing")) config.swingSound = choice;
+		else if (kind.equals("lunge")) config.lungeSound = choice;
 		else config.voidSound = choice;
 		config.save();
 		say(kind + " sound: " + choice);
@@ -110,7 +113,7 @@ public final class MangoClient implements ClientModInitializer {
 						}))
 						.then(ClientCommands.literal("color").then(ClientCommands.argument("value", StringArgumentType.word()).executes(c -> {
 							String value = StringArgumentType.getString(c, "value");
-							say(config.setColor(value) ? "Color: " + value : "Use purple, crimson, emerald, cyan, gold, or RRGGBB");
+							say(config.setColor(value) ? "Color: " + value : "Use purple, crimson, emerald, cyan, gold, haki, void, flame, or RRGGBB");
 							return 1;
 						})))
 						.then(ClientCommands.literal("style").then(ClientCommands.argument("name", StringArgumentType.word()).executes(c -> {
@@ -122,6 +125,10 @@ public final class MangoClient implements ClientModInitializer {
 							} else {
 								say("Styles: arc, cross, thrust");
 							}
+							return 1;
+						})))
+						.then(ClientCommands.literal("swing").then(ClientCommands.argument("sound", StringArgumentType.greedyString()).executes(c -> {
+							setSound("swing", StringArgumentType.getString(c, "sound"));
 							return 1;
 						})))
 						.then(ClientCommands.literal("lunge").then(ClientCommands.argument("sound", StringArgumentType.greedyString()).executes(c -> {
