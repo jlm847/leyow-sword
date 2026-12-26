@@ -28,7 +28,12 @@ public final class Config {
 	public int coreColor = 0xE8CCFF;
 	public boolean particles = true;
 	public String style = "arc";
-	public String swingSound = "off";
+	public String swingSound = "pack";
+	public String skin = "default_spear";
+	public String customSkin = "my_skin";
+	public boolean aura = true;
+	public boolean rainbow = false;
+	public int version = 0;
 	public String lungeSound = "pack";
 	public String voidSound = "pack";
 	public float volume = 1.0F;
@@ -53,7 +58,13 @@ public final class Config {
 
 	private Config fix() {
 		if (style == null) style = "arc";
-		if (swingSound == null) swingSound = "off";
+		if (version < 3) {
+			swingSound = "pack";
+			version = 3;
+		}
+		if (swingSound == null) swingSound = "pack";
+		if (skin == null) skin = "default_spear";
+		if (customSkin == null || !customSkin.matches("[a-z0-9_]+")) customSkin = "my_skin";
 		if (lungeSound == null) lungeSound = "pack";
 		if (voidSound == null) voidSound = "pack";
 		volume = Math.max(0.0F, Math.min(1.0F, volume));
@@ -78,6 +89,11 @@ public final class Config {
 
 	/** Accepts a preset name or RRGGBB (with or without #). */
 	public boolean setColor(String text) {
+		if (text.equalsIgnoreCase("rgb")) {
+			rainbow = true;
+			save();
+			return true;
+		}
 		Integer preset = PRESETS.get(text.toLowerCase());
 		if (preset != null) {
 			color = preset;
@@ -86,6 +102,7 @@ public final class Config {
 			if (!hex.matches("[0-9a-fA-F]{6}")) return false;
 			color = Integer.parseInt(hex, 16);
 		}
+		rainbow = false;
 		coreColor = switch (text.toLowerCase()) {
 			case "haki", "void" -> 0x14000A;
 			case "flame" -> 0xFFE860;

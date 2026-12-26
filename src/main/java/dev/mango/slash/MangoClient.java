@@ -17,6 +17,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.EntityHitResult;
 import org.lwjgl.sdl.SDLScancode;
 
 public final class MangoClient implements ClientModInitializer {
@@ -27,6 +28,7 @@ public final class MangoClient implements ClientModInitializer {
 	private boolean wasCharging;
 	private float lastStrength = 1.0F;
 	private static boolean openMenu;
+	private int chargeTicks;
 
 	@Override
 	public void onInitializeClient() {
@@ -55,17 +57,36 @@ public final class MangoClient implements ClientModInitializer {
 		if (player != null && client.level != null) {
 			boolean spear = player.getMainHandItem().is(SPEARS);
 			charging = player.isUsingItem() && player.getUseItem().is(SPEARS);
-			boolean jab = spear && attacking && !wasAttacking && client.gui.screen() == null && lastStrength >= 0.99F;
-			if (jab || (charging && !wasCharging)) act(player);
+			boolean jab = spear && !charging && attacking && !wasAttacking && client.gui.screen() == null && lastStrength >= 0.99F;
+			if (charging) {
+				if (!wasCharging) {
+					chargeTicks = 0;
+					Sounds.play("pack", "mangoslash:charge_start");
+				} else if (chargeTicks % 20 == 12) {
+					Sounds.play("pack", "mangoslash:charge_loop");
+				}
+				chargeTicks++;
+				Effects.setCharge(Math.min(1.0F, chargeTicks / 30.0F));
+			} else if (wasCharging) {
+				Effects.setCharge(0.0F);
+				Sounds.stop("mangoslash:charge_loop");
+				act(player, "mangoslash:release");
+			}
+			if (jab) {
+				act(player, "mangoslash:swing");
+				if (client.hitResult instanceof EntityHitResult) Sounds.play("pack", "mangoslash:hit");
+			}
 			lastStrength = player.getAttackStrengthScale(0.0F);
+		} else {
+			Effects.setCharge(0.0F);
 		}
 		wasAttacking = attacking;
 		wasCharging = charging;
 	}
 
-	private static void act(LocalPlayer player) {
+	private static void act(LocalPlayer player, String sound) {
 		Effects.spawn();
-		Sounds.play(config.swingSound, "mangoslash:swing");
+		Sounds.play(config.swingSound, sound);
 		if (inVoid(player)) {
 			Sounds.play(config.voidSound, "mangoslash:void");
 		} else if (player.isFallFlying()) {
@@ -113,7 +134,7 @@ public final class MangoClient implements ClientModInitializer {
 						}))
 						.then(ClientCommands.literal("color").then(ClientCommands.argument("value", StringArgumentType.word()).executes(c -> {
 							String value = StringArgumentType.getString(c, "value");
-							say(config.setColor(value) ? "Color: " + value : "Use purple, crimson, emerald, cyan, gold, haki, void, flame, or RRGGBB");
+							say(config.setColor(value) ? "Color: " + value : "Use purple, crimson, emerald, cyan, gold, haki, void, flame, rgb, or RRGGBB");
 							return 1;
 						})))
 						.then(ClientCommands.literal("style").then(ClientCommands.argument("name", StringArgumentType.word()).executes(c -> {
@@ -127,6 +148,25 @@ public final class MangoClient implements ClientModInitializer {
 							}
 							return 1;
 						})))
+						.then(ClientCommands.literal("aura").executes(c -> {
+							config.aura = !config.aura;
+							config.save();
+							say("Haki aura " + (config.aura ? "ON" : "OFF"));
+							return 1;
+						}))
+						.then(ClientCommands.literal("skin").then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(c -> {
+							String name = StringArgumentType.getString(c, "name");
+							if (name.startsWith("custom:") && name.substring(7).matches("[a-z0-9_]+")) config.customSkin = name.substring(7);
+							say(Skins.options().contains(name) ? Skins.apply(name) : "Skins: " + String.join(", ", Skins.options()));
+							return 1;
+						})))
+						.then(ClientCommands.literal("sound").then(ClientCommands.literal("test").executes(c -> {
+							for (String event : Sounds.EVENTS) say(Sounds.test(event));
+							return 1;
+						}).then(ClientCommands.argument("name", StringArgumentType.word()).executes(c -> {
+							say(Sounds.test(StringArgumentType.getString(c, "name")));
+							return 1;
+						}))))
 						.then(ClientCommands.literal("swing").then(ClientCommands.argument("sound", StringArgumentType.greedyString()).executes(c -> {
 							setSound("swing", StringArgumentType.getString(c, "sound"));
 							return 1;

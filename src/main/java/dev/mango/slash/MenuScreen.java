@@ -18,7 +18,7 @@ public final class MenuScreen extends Screen {
 		Config config = MangoClient.config;
 		int left = width / 2 - 155;
 		int right = width / 2 + 5;
-		int y = Math.max(10, height / 2 - 112);
+		int y = Math.max(4, height / 2 - 116);
 
 		button(left, y, 150, "Effect: " + (config.enabled ? "ON" : "OFF"), b -> {
 			config.enabled = !config.enabled;
@@ -65,6 +65,12 @@ public final class MenuScreen extends Screen {
 			b.setMessage(Component.literal("Swing: " + config.swingSound));
 		});
 		button(right, y + 188, 150, "Done", b -> onClose());
+		button(left, y + 210, 150, "Skin: " + config.skin, b -> {
+			config.skin = next(Skins.options(), config.skin);
+			b.setMessage(Component.literal("Skin: " + config.skin));
+		});
+		button(right, y + 210, 150, "Apply skin", b -> b.setMessage(Component.literal(
+				Skins.apply(config.skin).startsWith("Skin") ? "Applied / saved" : "Failed: check chat/log")));
 	}
 
 	private void button(int x, int y, int w, String text, Consumer<Button> action) {

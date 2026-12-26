@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class Sounds {
 	private static final Logger LOG = LoggerFactory.getLogger("mangoslash");
+	public static final String[] EVENTS = {"charge_start", "charge_loop", "release", "swing", "hit", "void", "elytra_lunge"};
 	public static final Path FOLDER = FabricLoader.getInstance().getConfigDir().resolve("mangoslash").resolve("sounds");
 	private static final Path PACK = FabricLoader.getInstance().getGameDir().resolve("resourcepacks").resolve("mangoslash_custom");
 	private static final List<String> CUSTOM = new ArrayList<>();
@@ -45,6 +46,9 @@ public final class Sounds {
 					String sound = "{\"sounds\":[\"mangoslash:custom/" + name + "\"]}";
 					own.add("\"custom." + name + "\":" + sound);
 					CUSTOM.add(name);
+					if (List.of(EVENTS).contains(name)) {
+						own.add("\"" + name + "\":{\"replace\":true,\"sounds\":[\"mangoslash:custom/" + name + "\"]}");
+					}
 					String event = name.equals("swing") ? "attack" : name.equals("hit") ? "hit" : null;
 					if (event != null) {
 						for (String material : new String[] {"spear", "spear_wood"}) {
@@ -101,11 +105,29 @@ public final class Sounds {
 		String id = idFor(choice, builtIn);
 		if (id == null || mc.player == null || mc.level == null) return;
 		if (mc.getSoundManager().getSoundEvent(Identifier.parse(id)) == null) {
-			LOG.warn("Sound {} is not loaded (for custom sounds enable mangoslash_custom and press F3+T). Using fallback.", id);
-			id = "minecraft:entity.player.attack.sweep";
+			LOG.warn("NOT LOADED: SoundEvent {} (nothing played). For custom sounds enable mangoslash_custom and press F3+T.", id);
+			return;
 		}
 		SoundEvent event = SoundEvent.createVariableRangeEvent(Identifier.parse(id));
 		mc.level.playLocalSound(mc.player.getX(), mc.player.getY(), mc.player.getZ(), event,
 				SoundSource.PLAYERS, MangoClient.config.volume, MangoClient.config.pitch, false);
+	}
+
+	public static void stop(String builtIn) {
+		Minecraft.getInstance().getSoundManager().stop(Identifier.parse(builtIn), SoundSource.PLAYERS);
+	}
+
+	/** Reports the SoundEvent ID and whether its .ogg is really there, then plays it. */
+	public static String test(String name) {
+		Minecraft mc = Minecraft.getInstance();
+		String id = "mangoslash:" + name;
+		boolean event = mc.getSoundManager().getSoundEvent(Identifier.parse(id)) != null;
+		String path = CUSTOM.contains(name) && mc.getResourcePackRepository().getSelectedIds().contains("file/mangoslash_custom")
+				? "sounds/custom/" + name + ".ogg" : "sounds/" + name + ".ogg";
+		boolean file = mc.getResourceManager().getResource(Identifier.fromNamespaceAndPath("mangoslash", path)).isPresent();
+		String report = id + " event=" + (event ? "OK" : "MISSING") + " ogg=mangoslash:" + path + " " + (file ? "OK" : "MISSING");
+		LOG.info(report);
+		play("pack", id);
+		return report;
 	}
 }

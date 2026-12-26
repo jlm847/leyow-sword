@@ -29,6 +29,84 @@ public final class Effects {
 		LevelRenderEvents.COLLECT_SUBMITS.register(Effects::render);
 	}
 
+	private static final int RING = 24;
+	private static final float[] COS = new float[RING + 1];
+	private static final float[] SIN = new float[RING + 1];
+	static {
+		for (int i = 0; i <= RING; i++) {
+			COS[i] = (float) Math.cos(i * Math.PI * 2 / RING);
+			SIN[i] = (float) Math.sin(i * Math.PI * 2 / RING);
+		}
+	}
+	/** 0 = not charging, 1 = full charge. Set once per client tick. */
+	private static float charge;
+
+	public static void setCharge(float value) {
+		charge = value;
+	}
+
+	private static int rim() {
+		if (!MangoClient.config.rainbow) return MangoClient.config.color;
+		float h = (System.nanoTime() % 2_000_000_000L) / 2_000_000_000.0F * 6.0F;
+		int x = (int) (255 * (1 - Math.abs(h % 2 - 1)));
+		return switch ((int) h) {
+			case 0 -> 0xFF0000 | x << 8;
+			case 1 -> x << 16 | 0xFF00;
+			case 2 -> 0x00FF00 | x;
+			case 3 -> x << 8 | 0xFF;
+			case 4 -> x << 16 | 0xFF;
+			default -> 0xFF0000 | x;
+		};
+	}
+
+	private static void aura(LevelRenderContext context, Vec3 camera) {
+		Minecraft mc = Minecraft.getInstance();
+		if (charge <= 0 || !MangoClient.config.enabled || !MangoClient.config.aura || mc.player == null) return;
+		Vec3 forward = mc.player.getLookAngle();
+		double yaw = Math.toRadians(mc.player.getYRot());
+		Vec3 right = new Vec3(-Math.cos(yaw), 0.0, -Math.sin(yaw));
+		Vec3 up = right.cross(forward);
+		Vec3 hand = mc.player.getEyePosition().add(forward.scale(1.1)).add(right.scale(0.45)).add(up.scale(-0.4));
+		Vec3 feet = mc.player.position().add(0.0, 0.1, 0.0);
+		float spin = (System.nanoTime() % 1_000_000_000L) / 1_000_000_000.0F;
+		float size = 0.12F + 0.22F * charge;
+		ring(context, camera, hand, right, up, size, size * 0.8F, spin, rim());
+		ring(context, camera, hand, right, up, size * 0.65F, size * 0.45F, -spin, 0x14000A);
+		ring(context, camera, feet, new Vec3(1, 0, 0), new Vec3(0, 0, 1), 0.5F + 0.7F * charge, 0.35F * charge, spin, rim());
+	}
+
+	private static void ring(LevelRenderContext context, Vec3 camera, Vec3 center, Vec3 x, Vec3 y, float radius,
+			float width, float spin, int color) {
+		PoseStack poseStack = context.poseStack();
+		poseStack.pushPose();
+		poseStack.translate(center.x - camera.x, center.y - camera.y, center.z - camera.z);
+		context.submitNodeCollector().submitCustomGeometry(poseStack, RenderTypes.armorCutoutNoCull(TEXTURE), (pose, buffer) -> {
+			int offset = (int) (Math.abs(spin) * RING);
+			for (int i = 0; i < RING; i++) {
+				int a = spin < 0 ? (i + RING - offset % RING) % RING : (i + offset) % RING;
+				float u0 = i / (float) RING;
+				float u1 = (i + 1) / (float) RING;
+				corner(pose, buffer, x, y, a, radius - width, color, u0, 0);
+				corner(pose, buffer, x, y, a + 1, radius - width, color, u1, 0);
+				corner(pose, buffer, x, y, a + 1, radius, color, u1, 1);
+				corner(pose, buffer, x, y, a, radius, color, u0, 1);
+			}
+		});
+		poseStack.popPose();
+	}
+
+	private static void corner(PoseStack.Pose pose, VertexConsumer buffer, Vec3 x, Vec3 y, int i, float radius,
+			int rgb, float u, float v) {
+		float c = COS[i] * radius;
+		float s = SIN[i] * radius;
+		buffer.addVertex(pose, (float) x.x * c + (float) y.x * s, (float) x.y * c + (float) y.y * s, (float) x.z * c + (float) y.z * s)
+				.setColor((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255)
+				.setUv(u, v)
+				.setOverlay(OverlayTexture.NO_OVERLAY)
+				.setLight(LightCoordsUtil.FULL_BRIGHT)
+				.setNormal(pose, 0.0F, 1.0F, 0.0F);
+	}
+
 	public static void spawn() {
 		Minecraft mc = Minecraft.getInstance();
 		Config config = MangoClient.config;
@@ -41,7 +119,7 @@ public final class Effects {
 		Vec3 center = mc.player.getEyePosition().add(forward.scale(0.9)).add(up.scale(-0.35));
 
 		while (ACTIVE.size() >= 4) ACTIVE.removeFirst();
-		ACTIVE.add(new Slash(System.nanoTime(), center, forward, right, up, config.style, config.color, config.coreColor, flip ? 1.0 : -1.0));
+		ACTIVE.add(new Slash(System.nanoTime(), center, forward, right, up, config.style, rim(), config.coreColor, flip ? 1.0 : -1.0));
 		flip = !flip;
 
 		if (config.particles) {
@@ -60,12 +138,13 @@ public final class Effects {
 	}
 
 	private static void render(LevelRenderContext context) {
+		Vec3 camera = context.levelState().cameraRenderState.pos;
+		aura(context, camera);
 		if (ACTIVE.isEmpty()) return;
 		long now = System.nanoTime();
 		ACTIVE.removeIf(s -> now - s.start() > LIFE_NANOS);
 		if (ACTIVE.isEmpty()) return;
 
-		Vec3 camera = context.levelState().cameraRenderState.pos;
 		PoseStack poseStack = context.poseStack();
 		for (Slash slash : ACTIVE) {
 			float t = (now - slash.start()) / (float) LIFE_NANOS;

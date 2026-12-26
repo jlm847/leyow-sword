@@ -1,4 +1,19 @@
 {
+  "charge_start": {
+    "sounds": [
+      "mangoslash:charge_start"
+    ]
+  },
+  "charge_loop": {
+    "sounds": [
+      "mangoslash:charge_loop"
+    ]
+  },
+  "release": {
+    "sounds": [
+      "mangoslash:release"
+    ]
+  },
   "swing": {
     "sounds": [
       "mangoslash:swing"
@@ -9,14 +24,14 @@
       "mangoslash:hit"
     ]
   },
-  "elytra_lunge": {
-    "sounds": [
-      "mangoslash:elytra_lunge"
-    ]
-  },
   "void": {
     "sounds": [
       "mangoslash:void"
+    ]
+  },
+  "elytra_lunge": {
+    "sounds": [
+      "mangoslash:elytra_lunge"
     ]
   }
 }
